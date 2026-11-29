@@ -28,9 +28,9 @@ The project is in [MP2](MP2/SUBMISSION.md).
 
 The project is in [MP3](MP3/SUBMISSION.md).
 
-- Test accuracy (official scorer, all 3 instances): **75.83%** (182/240).
-- [Report](MP3/submission/report.pdf).
-- [Agent export](MP3/submission/) and [source ZIP](MP3/mp3-source.zip).
+- Official 4-thread CPU test accuracy (official scorer, all 3 instances): **85.83%** (206/240); validation: **92.50%** (111/120).
+- [Report](MP3/submission/report.md) and [reproduction guide](MP3/submission/REPRODUCE.md).
+- [Agent export](MP3/submission/), [source ZIP](MP3/submission_source.zip) (0.34 MiB), and [LoRA adapter ZIP](MP3/adapter.zip) (71.18 MiB).
 - [Official test-score JSON](MP3/outputs/test-score.json).
 
 Use URLs pinned to a commit for the course submission.

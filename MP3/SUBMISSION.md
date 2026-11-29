@@ -1,37 +1,17 @@
-# MP3 submission: feedback-driven SQL repair agent with a LoRA proposer
+# DASE7506 MP3: Hybrid Execution-Feedback SQL Repair Agent (`v4.1` + LoRA v4)
 
-**Test accuracy (official scorer, all 3 instances): 78.33% (188/240)**, graded configuration: CPU only, 4 threads, `--workers 1`, `Qwen/Qwen3-0.6B` + our LoRA adapter. Validation: 84.17% (101/120). Starter draft: 36.67% (88/240) on test. Without the model the same export runs as the CPU-only controller (182/240).
-Report: [`submission/report.pdf`](submission/report.pdf). Official outputs: [`outputs/test.json`](outputs/test.json), [`outputs/test-score.json`](outputs/test-score.json), model logs `outputs/llm-log-*.jsonl`.
+## Official Offline Linux 4-Thread CPU Results
+- **Validation (120 tasks)**: **111 / 120 = 92.50%** (`480.8s` pred, `6.8s` score, `4.78 GiB` peak RSS, `5.16` mean tool calls)
+- **Test (240 tasks, all 3 grading DB instances)**: **206 / 240 = 85.83%** (`803.0s` pred, `13.6s` score, `4.79 GiB` peak RSS, `4.98` mean tool calls)
 
-## Method in one paragraph
-A deterministic controller. It checks the original draft, reads the shared repair-hint cache, and builds a candidate
-pool from the draft, the hints and sqlglot rewrites (projection alignment and completion, dropping unused joins, DISTINCT toggles,
-COUNT(*) normalisation, argmax-to-LIMIT 1, "both"-to-INTERSECT, literal capitalisation). It checks candidates in order of a learned
-prior and submits the one with the highest learned ranker score (logistic regressions fitted on the train split only). When no checked
-candidate reproduces the public example, it asks `Qwen/Qwen3-0.6B` with a LoRA adapter (trained on the train split only, 1,359 prompt
-variants) for up to 6 new SQL proposals for its last check, and submits a proposal that matches. When to call the model was chosen by 5-fold cross-fitting on train.
+## Artifacts
+- **Source export ZIP** (`<= 16 MiB`): `MP3/submission_source.zip` (0.34 MiB)
+- **LoRA adapter ZIP** (`<= 512 MiB`, exact 2 files: `adapter_model.safetensors`, `adapter_config.json`): `MP3/adapter.zip` (71.18 MiB)
+- **Official test-score JSON**: `MP3/outputs/test-score.json`
+- **Report & Reproduction**: `MP3/submission/report.md`, `MP3/submission/REPRODUCE.md`
 
-## Files
-| Path | Purpose |
-|---|---|
-| `submission/` | the export: `submission.py`, `mp3agent/`, `config.json`, `tools/` (ranker and LoRA training), report and requirements |
-| `outputs/` | official `test.json`, `test-score.json`, the validation run, model logs and measured resources |
-| `ablations/` | official validation score JSONs for each controller ablation; `cpu-only/` holds the CPU-only controller outputs (test 182/240), `v1/` the first version (179/240) |
-| `experiments/` | development and GPU/CPU run scripts (train and validation only) |
-| `mp3-source.zip` | the source ZIP for the course form: `submission/` and `outputs/`. Extract it inside `MP3_SQL_student_package/` |
-
-The LoRA adapter (`mp3-lora-adapter.zip`, 37 MB, adapter weights only) is submitted separately and is not stored in this repository.
-
-## Reproduce
-See [`submission/README.md`](submission/README.md) for the full commands, including the graded live-LLM run.
-
-## Resources
-- Live LLM (graded configuration): Linux, Python 3.12.3, PyTorch 2.7.1, transformers 4.53.2, peft 0.17.1; 4 cores (`taskset -c 0-3`), 4 threads, no GPU, offline. Test prediction 674 s wall (11 min), peak RSS 5,067 MiB; the model was called on 29 of 240 tasks.
-- CPU-only controller: about 30 s wall for test, peak RSS below 80 MiB, no model needed.
-- LoRA training and the validation sweeps used rented GPUs (RunPod).
-
-## Data use
-Train references were used for fitting the ranker and the LoRA adapter. Validation and grouped 5-fold cross-validation on train were used for design selection. Test references were read only by the official scorer; test results were never used to choose between variants.
-
-## AI disclosure
-AI coding assistance (Claude, Anthropic) was used substantially to write the code, run the experiments and draft the report.
+## Model & Compliance Summary
+- **Base model**: `Qwen/Qwen3-0.6B`, immutable revision `c1899de289a04d12100db370d81485cdf75e47ca` (`596,049,920` parameters)
+- **Adapter**: Pure LoRA A/B (`r=32`, `lora_alpha=64`, `bias="none"`, `modules_to_save=null`), `20,185,088` trainable parameters -> **`616,235,008`** actual parameters total (`<= 1B`)
+- **LLM budget on Test**: `407` calls across `182/240` tasks (`307` 1-token `VERIFY_SQL` passes + `100` SQL generations; max `6` calls/task `<= 6`; max `117` new tokens `<= 2,048`)
+- **Data provenance**: Strictly train split (480 train tasks + 2,312 execution-verified synthetic tasks generated offline over the 118 train databases only; `validation_or_test_used: false`).
